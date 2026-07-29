@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "sysinfo.h" 
 
 uint64
 sys_exit(void)
@@ -90,4 +91,32 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+// set trace mask
+uint64 sys_trace(void)
+{
+  int mask = 0;
+  // read a0 register, exp. trace n(mask <- n)
+  argint(0, &mask);
+  // save mask to tracemsk
+  myproc()->tracemask = mask;
+
+  return 0;
+}
+
+// get system process info
+uint64 sys_sysinfo(void)
+{
+  uint64 addr;   // 用户空间传入的指针地址
+  struct sysinfo info;
+
+  // 从 a0 寄存器读取用户传入的指针
+  argaddr(0, &addr);
+  info.freemem = getFreemem();
+  info.nproc = getProcnum();
+  if (copyout(myproc()->pagetable, addr, (char *)&info, sizeof(info)) < 0)
+    return -1;
+
+  return 0;
 }
